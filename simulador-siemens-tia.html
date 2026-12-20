@@ -1,0 +1,271 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Simulado Eliminatório — PLC Siemens (TIA Portal)</title>
+  <style>
+    :root {
+      --bg: #0f172a;
+      --card: #1e293b;
+      --text: #f1f5f9;
+      --muted: #94a3b8;
+      --accent: #38bdf8;
+      --ok: #22c55e;
+      --err: #ef4444;
+      --border: #334155;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.5;
+      padding: 20px;
+    }
+    .container { max-width: 900px; margin: 0 auto; }
+    h1 { margin: 0 0 6px; font-size: 1.6rem; }
+    .subtitle { color: var(--muted); margin: 0 0 20px; }
+    .toolbar {
+      position: sticky;
+      top: 0;
+      z-index: 10;
+      background: rgba(15, 23, 42, 0.95);
+      backdrop-filter: blur(8px);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 12px 16px;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 20px;
+    }
+    .btn-group { display: flex; flex-wrap: wrap; gap: 8px; }
+    button {
+      border: 0;
+      border-radius: 8px;
+      padding: 10px 14px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .btn-primary { background: var(--accent); color: #06202e; }
+    .btn-secondary { background: #334155; color: var(--text); }
+    .progress { font-size: 0.95rem; color: var(--muted); }
+    .q-card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 16px 18px;
+      margin-bottom: 14px;
+    }
+    .q-card.correct { border-color: var(--ok); }
+    .q-card.wrong { border-color: var(--err); }
+    .q-title { font-weight: 700; margin: 0 0 10px; }
+    .opt {
+      display: flex;
+      gap: 10px;
+      align-items: flex-start;
+      padding: 7px 10px;
+      border-radius: 8px;
+      cursor: pointer;
+      margin-bottom: 4px;
+    }
+    .opt:hover { background: rgba(255,255,255,0.05); }
+    .opt input { margin-top: 3px; }
+    .feedback {
+      margin-top: 10px;
+      padding: 10px 12px;
+      border-radius: 8px;
+      font-size: 0.92rem;
+      display: none;
+      background: rgba(15, 23, 42, 0.7);
+      border-left: 4px solid var(--accent);
+    }
+    .feedback.show { display: block; }
+    .feedback.ok { border-left-color: var(--ok); }
+    .feedback.err { border-left-color: var(--err); }
+    #resultBox {
+      display: none;
+      background: var(--card);
+      border: 2px solid var(--accent);
+      border-radius: 12px;
+      padding: 18px;
+      margin-top: 20px;
+    }
+    #resultBox.show { display: block; }
+    .score { font-size: 1.5rem; font-weight: 800; color: var(--accent); }
+    .breakdown { margin-top: 10px; color: var(--muted); font-size: 0.95rem; }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <h1>Avaliação Técnica — PLC Siemens (TIA Portal)</h1>
+    <p class="subtitle">25 questões objetivas (nível intermediário) • Marque as alternativas e clique em <strong>Verificar prova</strong>.</p>
+
+    <div class="toolbar">
+      <div class="progress" id="progressText">Respondidas: 0 / 25</div>
+      <div class="btn-group">
+        <button class="btn-primary" onclick="gradeQuiz()">Verificar prova</button>
+        <button class="btn-secondary" onclick="toggleAnswerKey()">Mostrar/ocultar gabarito</button>
+        <button class="btn-secondary" onclick="resetQuiz()">Limpar respostas</button>
+      </div>
+    </div>
+
+    <form id="quizForm"></form>
+
+    <div id="resultBox">
+      <div class="score" id="scoreText"></div>
+      <div id="levelText"></div>
+      <div class="breakdown" id="breakdownText"></div>
+    </div>
+  </div>
+
+  <script>
+    const QUESTIONS = [
+      { area: "Blocos", q: "Diferença prática entre FB e FC no TIA Portal:", opts: ["FC só roda em OB de falha", "FB tem memória própria (Instance DB); FC não tem memória estática própria", "FB não aceita TEMP", "Não há diferença"], ans: 1, exp: "FB mantém estado entre ciclos via Instance DB; FC não possui memória estática própria." },
+      { area: "Blocos", q: "Sobre DB otimizado no S7-1500:", opts: ["Proíbe acesso simbólico", "Só pode ser lido por IHM", "Prioriza acesso simbólico e reduz risco de desalinhamento de bytes", "É apagado em STOP"], ans: 2, exp: "DBs otimizados favorecem acesso simbólico e organização eficiente de memória." },
+      { area: "Blocos", q: "Onde colocar lógica que deve rodar a cada 100 ms fixos?", opts: ["OB 1", "OB 30 (Cyclic Interrupt)", "OB 82", "OB 100"], ans: 1, exp: "OB 30 executa em intervalo cíclico configurável, independente do scan do Main." },
+      { area: "Diagnóstico", q: "Qual OB é chamado em falha de diagnóstico de módulo habilitado?", opts: ["OB 1", "OB 35", "OB 82", "OB 121"], ans: 2, exp: "OB 82 trata interrupções de diagnóstico de hardware/módulos." },
+      { area: "Ciclo", q: "Ordem padrão do ciclo de varredura do PLC Siemens:", opts: ["Escrita → Leitura → Código", "Leitura PII → Código → Escrita PIQ", "Código → Relógio → PIQ", "PROFINET → Limpeza DB → PII"], ans: 1, exp: "O ciclo lê a imagem de entrada (PII), executa a lógica e escreve na imagem de saída (PIQ)." },
+      { area: "Rede", q: "Em PROFINET IO, além do IP, o que identifica o dispositivo para o IO Controller?", opts: ["Máscara", "Device Name", "Número do OB 1", "PIW fixo"], ans: 1, exp: "O IO Controller associa e valida o dispositivo principalmente pelo Device Name PROFINET." },
+      { area: "Integração", q: "Papel do arquivo GSDML ao integrar SIPROTEC 7UT85 via PROFINET:", opts: ["Substituir DIGSI 5", "Descrever perfil de hardware e módulos/sinais para o TIA Portal", "Converter 4-20 mA em fibra", "Resetar LED Error"], ans: 1, exp: "O GSDML importa a descrição do dispositivo no catálogo do TIA Portal." },
+      { area: "Arquitetura", q: "Melhor forma de reutilizar lógica de 10 motores iguais:", opts: ["Duplicar OB 1", "FB com instâncias (Instance DB / Multi-instance)", "Apenas marcas M sem DB", "FC só com TEMP"], ans: 1, exp: "FBs com instâncias encapsulam estado, timers e falhas por equipamento." },
+      { area: "Dados", q: "Vantagem de UDT/Struct frente a MW/MD soltos:", opts: ["Não funciona em S7-1500", "Evita sobreposição manual e padroniza tipos/IHM", "É mais rápido só para alarmes", "Substitui CPU"], ans: 1, exp: "UDT/Struct organiza dados e reduz erros de sobreposição de endereços." },
+      { area: "Diagnóstico", q: "Ping funciona, mas TIA mostra 'IO device not reachable'. Primeiro check:", opts: ["Trocar bateria do OB 100", "Device Name, Device Number e configuração/topologia PROFINET", "Apagar DB de alarme", "Colocar CPU em STOP"], ans: 1, exp: "Divergência de Device Name ou configuração de hardware/rede impede a conexão IO." },
+      { area: "E/S", q: "O que significa acesso periférico imediato (:P) no S7-1500?", opts: ["Apenas simulação", "Leitura/escrita direta no hardware fora do ciclo normal da imagem", "Só funciona em Modbus RTU", "Igual a DB global"], ans: 1, exp: "Acessos imediatos contornam a atualização periódica da imagem de processo." },
+      { area: "Segurança", q: "Prática mais adequada para sinais críticos de Trip / Device OK:", opts: ["Rede sem supervisão", "Supervisão de diagnóstico + arquitetura/intertravamento da planta", "Desabilitar OB 82 e OB 86", "Force permanente"], ans: 1, exp: "Sinais críticos exigem supervisão de falha e respeito aos intertravamentos previstos." },
+      { area: "Diagnóstico", q: "Qual OB é acionado na falha de rack/estação/dispositivo PROFINET (rack failure)?", opts: ["OB 86", "OB 1", "OB 100", "OB 32"], ans: 0, exp: "OB 86 trata falhas de perda/retorno de estações ou módulos distribuídos." },
+      { area: "Blocos", q: "Para que serve o OB 100 (Startup)?", opts: ["Executar a cada 10 ms", "Inicialização única na transição para RUN", "Tratar erro matemático", "Comunicar Modbus"], ans: 1, exp: "OB 100 roda uma vez na partida (warm restart) da CPU." },
+      { area: "Dados", q: "Diferença entre variável STAT e TEMP dentro de um FB:", opts: ["TEMP mantém valor entre scans", "STAT mantém valor no Instance DB; TEMP é temporária do ciclo", "STAT só existe em FC", "Não há diferença"], ans: 1, exp: "STAT persiste no Instance DB; TEMP não é garantida entre execuções." },
+      { area: "Rede", q: "O que causa conflito de IP em rede industrial?", opts: ["Dois equipamentos com mesmo IP na mesma sub-rede", "Usar cabo blindado", "Usar máscara 255.255.255.0", "Ativar Watch Table"], ans: 0, exp: "IP duplicado provoca instabilidade, perda de pacotes e quedas intermitentes." },
+      { area: "Comunicação", q: "No TIA Portal, qual bloco padrão é clássico para cliente Modbus TCP em S7-1200/1500?", opts: ["MB_CLIENT", "TONR", "CTUD", "MOVE_BLK"], ans: 0, exp: "MB_CLIENT gerencia conexões e requisições Modbus TCP no TIA Portal." },
+      { area: "Diagnóstico", q: "O que indica a função 'Accessible devices' no TIA Portal?", opts: ["Estado da bateria", "Dispositivos detectáveis na interface/rede selecionada", "Versão do Windows", "Curva do TC"], ans: 1, exp: "Lista nós acessíveis na rede para atribuir IP/nome ou abrir diagnóstico." },
+      { area: "Lógica", q: "Qual a diferença entre R_TRIG e F_TRIG?", opts: ["R_TRIG detecta borda de subida; F_TRIG de descida", "Ambos detectam borda de descida", "R_TRIG é temporizador", "F_TRIG é contador"], ans: 0, exp: "R_TRIG dispara em 0→1 e F_TRIG em 1→0." },
+      { area: "Lógica", q: "Em um selo de partida com botoeira NF de emergência na lógica, qual cuidado é essencial?", opts: ["Ignorar falha de hardware", "Garantir coerência entre lógica, contato físico e parada segura", "Usar apenas memória M", "Desativar reset"], ans: 1, exp: "Segurança funcional exige coerência de hardware/categoria, não só bit de CLP." },
+      { area: "Integração", q: "Ao trocar um relé SIPROTEC 7UT85, o que deve bater antes do download?", opts: ["Cor do gabinete", "MLFB/hardware compatível e projeto/backup validado no DIGSI 5", "Nome do técnico", "Resolução da tela"], ans: 1, exp: "Compatibilidade de hardware/módulos e firmware evita falhas de carga e erro." },
+      { area: "Diagnóstico", q: "Para que serve uma Watch Table / Force Table no TIA Portal?", opts: ["Compilar GSDML", "Monitorar/forçar tags online para testes e comissionamento", "Substituir backup", "Configurar VLAN no switch"], ans: 1, exp: "Permite acompanhar valores em tempo real e testar condições controladas." },
+      { area: "Tempo", q: "Qual temporizador IEC mantém o tempo acumulado se a entrada cair e retorna ao contar?", opts: ["TP", "TON", "TOF", "TONR"], ans: 3, exp: "TONR (retentive timer) acumula tempo entre ativações até receber Reset." },
+      { area: "Rede", q: "Por que separar rede de engenharia/gerência de rede PROFINET quando possível?", opts: ["Para piorar diagnóstico", "Reduzir broadcast/colisões e aumentar segurança e determinismo", "Porque o TIA não aceita switch", "Para eliminar máscaras"], ans: 1, exp: "Segmentação/VLAN protege o tráfego determinístico de controle." },
+      { area: "Comissionamento", q: "Antes de liberar um comando remoto de disjuntor/atuador via CLP após manutenção:", opts: ["Pular testes", "Validar permissivos, intertravamentos, endereçamento e área livre", "Deixar em modo Force", "Desligar alarmes"], ans: 1, exp: "Validação ponta a ponta e permissivos previnem manobras indevidas." }
+    ];
+
+    const form = document.getElementById("quizForm");
+    const letters = ["A", "B", "C", "D"];
+
+    function renderQuiz() {
+      form.innerHTML = "";
+      QUESTIONS.forEach((item, idx) => {
+        const card = document.createElement("div");
+        card.className = "q-card";
+        card.id = `card-${idx}`;
+
+        let optsHtml = "";
+        item.opts.forEach((opt, oIdx) => {
+          optsHtml += `
+            <label class="opt">
+              <input type="radio" name="q${idx}" value="${oIdx}" onchange="updateProgress()" />
+              <span><strong>${letters[oIdx]})</strong> ${opt}</span>
+            </label>
+          `;
+        });
+
+        card.innerHTML = `
+          <div class="q-title">${idx + 1}. [${item.area}] ${item.q}</div>
+          ${optsHtml}
+          <div class="feedback" id="fb-${idx}"></div>
+        `;
+        form.appendChild(card);
+      });
+      updateProgress();
+    }
+
+    function updateProgress() {
+      let answered = 0;
+      for (let i = 0; i < QUESTIONS.length; i++) {
+        if (document.querySelector(`input[name="q${i}"]:checked`)) answered++;
+      }
+      document.getElementById("progressText").textContent = `Respondidas: ${answered} / ${QUESTIONS.length}`;
+    }
+
+    function gradeQuiz() {
+      let score = 0;
+      const areaStats = {};
+
+      QUESTIONS.forEach((item, idx) => {
+        const checked = document.querySelector(`input[name="q${idx}"]:checked`);
+        const userAns = checked ? Number(checked.value) : -1;
+        const card = document.getElementById(`card-${idx}`);
+        const fb = document.getElementById(`fb-${idx}`);
+
+        if (!areaStats[item.area]) areaStats[item.area] = { ok: 0, total: 0 };
+        areaStats[item.area].total++;
+
+        card.classList.remove("correct", "wrong");
+        fb.classList.remove("ok", "err");
+
+        if (userAns === item.ans) {
+          score++;
+          areaStats[item.area].ok++;
+          card.classList.add("correct");
+          fb.classList.add("ok", "show");
+          fb.innerHTML = `<strong>Correto!</strong> ${item.exp}`;
+        } else {
+          card.classList.add("wrong");
+          fb.classList.add("err", "show");
+          const markedText = userAns >= 0 ? letters[userAns] : "Nenhuma";
+          fb.innerHTML = `<strong>Incorreto</strong> (você marcou: ${markedText} | Gabarito: <strong>${letters[item.ans]}</strong>). ${item.exp}`;
+        }
+      });
+
+      const pct = Math.round((score / QUESTIONS.length) * 100);
+      let level = "Abaixo do intermediário — foque em revisão antes da prova.";
+      if (pct >= 84) level = "Intermediário forte — ótimo nível para entrevista e apoio com suporte.";
+      else if (pct >= 68) level = "Intermediário funcional — atende à base para não ficar perdido.";
+      else if (pct >= 50) level = "Em transição — revise OBs, PROFINET e blocos FB/FC/DB.";
+
+      const breakdown = Object.entries(areaStats)
+        .map(([area, s]) => `${area}: ${s.ok}/${s.total}`)
+        .join(" • ");
+
+      document.getElementById("scoreText").textContent = `Nota: ${score} / ${QUESTIONS.length} (${pct}%)`;
+      document.getElementById("levelText").textContent = level;
+      document.getElementById("breakdownText").textContent = `Por tema: ${breakdown}`;
+      document.getElementById("resultBox").classList.add("show");
+      document.getElementById("resultBox").scrollIntoView({ behavior: "smooth" });
+    }
+
+    function toggleAnswerKey() {
+      QUESTIONS.forEach((item, idx) => {
+        const fb = document.getElementById(`fb-${idx}`);
+        const isShown = fb.classList.contains("show");
+        if (isShown) {
+          fb.classList.remove("show");
+        } else {
+          fb.classList.add("show");
+          if (!fb.innerHTML) {
+            fb.innerHTML = `<strong>Gabarito: ${letters[item.ans]}</strong> — ${item.exp}`;
+          }
+        }
+      });
+    }
+
+    function resetQuiz() {
+      form.reset();
+      document.getElementById("resultBox").classList.remove("show");
+      QUESTIONS.forEach((_, idx) => {
+        const card = document.getElementById(`card-${idx}`);
+        const fb = document.getElementById(`fb-${idx}`);
+        card.classList.remove("correct", "wrong");
+        fb.classList.remove("show", "ok", "err");
+        fb.innerHTML = "";
+      });
+      updateProgress();
+    }
+
+    renderQuiz();
+  </script>
+</body>
+</html>
